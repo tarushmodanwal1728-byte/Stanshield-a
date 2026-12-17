@@ -1,6 +1,3 @@
-
-
-            
 name: Build STANSHIELD APK
 on: [push]
 jobs:
@@ -15,18 +12,62 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Prepare Full Android Project & Auto-Resources
+      - name: Prepare Full Android Project
         run: |
+          PKG=$(grep -m1 "^package " *.kt | awk '{print $2}' | tr -d '\r')
+          if [ -z "$PKG" ]; then PKG="com.stans.stanshield"; fi
+          PKG_PATH=$(echo "$PKG" | tr '.' '/')
+
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
           mkdir -p App/app/src/main/res/values
           mkdir -p App/app/src/main/res/mipmap-anydpi-v26
           mkdir -p App/app/src/main/res/drawable
-          mkdir -p App/app/src/main/java/com/stans/stanshield
+          mkdir -p "App/app/src/main/java/$PKG_PATH"
 
           cp index.html App/app/src/main/assets/index.html
-          cp AndroidManifest.xml App/app/src/main/AndroidManifest.xml
-          cp *.kt App/app/src/main/java/com/stans/stanshield/
+          cp *.kt "App/app/src/main/java/$PKG_PATH/"
+
+          cat << 'EOF' > App/app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://android.com"
+              xmlns:tools="http://android.com">
+
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="STANSHIELD"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+                  tools:replace="android:label,android:theme">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".FastGmailSirenListener"
+                      android:label="STANSHIELD 0.2s Alert Reader"
+                      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.service.notification.NotificationListenerService" />
+                      </intent-filter>
+                  </service>
+              </application>
+          </manifest>
+          EOF
 
           cat << 'EOF' > App/gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -39,28 +80,6 @@ jobs:
               <string name="app_name">STANSHIELD</string>
           </resources>
           EOF
-
-          cat << 'EOF' > App/app/src/main/res/values/themes.xml
-          <resources>
-              <style name="Theme.STANSHIELD" parent="Theme.AppCompat.Light.NoActionBar" />
-              <style name="Theme.App" parent="Theme.AppCompat.Light.NoActionBar" />
-          </resources>
-          EOF
-
-          cat << 'EOF' > App/app/src/main/res/drawable/ic_launcher_bg.xml
-          <shape xmlns:android="http://android.com" android:shape="rectangle">
-              <solid android:color="#0B2545"/>
-          </shape>
-          EOF
-
-          cat << 'EOF' > App/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          <adaptive-icon xmlns:android="http://android.com">
-              <background android:drawable="@drawable/ic_launcher_bg"/>
-              <foreground android:drawable="@drawable/ic_launcher_bg"/>
-          </adaptive-icon>
-          EOF
-
-          cp App/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml App/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           python3 -c '
           import wave, struct, math
@@ -99,16 +118,16 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > App/app/build.gradle
+          cat << EOF > App/app/build.gradle
           plugins {
               id 'com.android.application'
               id 'org.jetbrains.kotlin.android'
           }
           android {
-              namespace 'com.stans.stanshield'
+              namespace '$PKG'
               compileSdk 34
               defaultConfig {
-                  applicationId "com.stans.stanshield"
+                  applicationId "$PKG"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
