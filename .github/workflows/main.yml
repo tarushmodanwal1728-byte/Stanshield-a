@@ -12,7 +12,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Prepare Crash-Proof Android Project
+      - name: Prepare Full Android Project
         run: |
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
@@ -21,50 +21,44 @@ jobs:
           mkdir -p App/app/src/main/java/com/stans/stanshield
 
           cp index.html App/app/src/main/assets/index.html
-          cp FastGmailSirenListener.kt App/app/src/main/java/com/stans/stanshield/FastGmailSirenListener.kt
+          cp *.kt App/app/src/main/java/com/stans/stanshield/
 
-          cat << 'EOF' > App/app/src/main/java/com/stans/stanshield/MainActivity.kt
+          cat << 'EOF' > App/app/src/main/java/com/stans/stanshield/FamilyProfileManager.kt
           package com.stans.stanshield
 
-          import android.annotation.SuppressLint
-          import android.content.Intent
-          import android.os.Bundle
-          import android.provider.Settings
-          import android.webkit.WebChromeClient
-          import android.webkit.WebSettings
-          import android.webkit.WebView
-          import android.webkit.WebViewClient
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.app.NotificationManagerCompat
+          import android.content.Context
 
-          class MainActivity : AppCompatActivity() {
-              @SuppressLint("SetJavaScriptEnabled")
-              override fun onCreate(savedInstanceState: Bundle?) {
-                  super.onCreate(savedInstanceState)
+          data class FamilyMember(
+              val id: String = "",
+              val name: String = "",
+              val relation: String = "",
+              val last4Digits: String = "",
+              val phone: String = ""
+          )
 
-                  try {
-                      val enabledListeners = NotificationManagerCompat.getEnabledListenerPackages(this)
-                      if (!enabledListeners.contains(packageName)) {
-                          startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                      }
-                  } catch (e: Exception) {
-                      e.printStackTrace()
+          class FamilyProfileManager(private val context: Context) {
+              private val prefs = context.getSharedPreferences("stanshield_family", Context.MODE_PRIVATE)
+
+              fun getAllMembers(): List<FamilyMember> {
+                  val raw = prefs.getString("members_list", "") ?: ""
+                  if (raw.isBlank()) return emptyList()
+                  return raw.split(";;").mapNotNull { entry ->
+                      val p = entry.split("|")
+                      if (p.size >= 4) FamilyMember(p[0], p[1], p[2], p[3], p.getOrElse(4) { "" }) else null
                   }
+              }
 
-                  val webView = WebView(this)
-                  webView.settings.apply {
-                      javaScriptEnabled = true
-                      domStorageEnabled = true
-                      databaseEnabled = true
-                      allowFileAccess = true
-                      allowContentAccess = true
-                      mediaPlaybackRequiresUserGesture = false
-                      mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+              fun findMemberByAccountDigits(text: String): FamilyMember? {
+                  return getAllMembers().firstOrNull { m ->
+                      m.last4Digits.isNotBlank() && text.contains(m.last4Digits)
                   }
-                  webView.webViewClient = WebViewClient()
-                  webView.webChromeClient = WebChromeClient()
-                  setContentView(webView)
-                  webView.loadUrl("file:///android_asset/index.html")
+              }
+
+              fun saveMember(member: FamilyMember) {
+                  val list = getAllMembers().filterNot { it.id == member.id }.toMutableList()
+                  list.add(member)
+                  val serialized = list.joinToString(";;") { "${it.id}|${it.name}|${it.relation}|${it.last4Digits}|${it.phone}" }
+                  prefs.edit().putString("members_list", serialized).apply()
               }
           }
           EOF
