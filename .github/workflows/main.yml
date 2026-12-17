@@ -25,16 +25,21 @@ jobs:
 
           python3 -c '
           import re, glob
-          code = "".join(open(f).read() for f in glob.glob("*.kt"))
+          code = "\n".join(open(f).read() for f in glob.glob("*.kt"))
           layouts = set(re.findall(r"R\.layout\.([a-zA-Z0-9_]+)", code))
           ids = set(re.findall(r"R\.id\.([a-zA-Z0-9_]+)", code))
           ns_a = "http://schemas.android" + ".com/apk/res/android"
           tags = []
           for i in ids:
-              if "web" in i.lower():
+              m1 = re.search(rf"findViewById\s*<\s*([a-zA-Z0-9_.]+)\s*>\s*\(\s*R\.id\.{i}\b", code)
+              m2 = re.search(rf":\s*([a-zA-Z0-9_.]+)\s*=\s*findViewById\s*\(\s*R\.id\.{i}\b", code)
+              vtype = (m1.group(1) if m1 else (m2.group(1) if m2 else "")).split(".")[-1]
+              if vtype == "WebView" or "web" in i.lower() or "browser" in i.lower():
                   tags.append(f"    <WebView android:id=\"@+id/{i}\" android:layout_width=\"match_parent\" android:layout_height=\"match_parent\" />")
-              elif "btn" in i.lower() or "button" in i.lower():
-                  tags.append(f"    <Button android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />")
+              elif vtype in ["FrameLayout", "LinearLayout", "RelativeLayout"]:
+                  tags.append(f"    <{vtype} android:id=\"@+id/{i}\" android:layout_width=\"match_parent\" android:layout_height=\"match_parent\" />")
+              elif vtype in ["Button", "ImageView", "EditText", "Switch", "ProgressBar"]:
+                  tags.append(f"    <{vtype} android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />")
               else:
                   tags.append(f"    <TextView android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />")
           id_tags = "\n".join(tags)
@@ -56,6 +61,9 @@ jobs:
               <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
               <application
                   android:allowBackup="true"
                   android:label="STANSHIELD"
