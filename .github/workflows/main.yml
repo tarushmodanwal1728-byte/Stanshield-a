@@ -14,17 +14,13 @@ jobs:
 
       - name: Prepare Full Android Project
         run: |
-          PKG=$(grep -m1 "^package " *.kt | awk '{print $2}' | tr -d '\r')
-          if [ -z "$PKG" ]; then PKG="com.stans.stanshield"; fi
-          PKG_PATH=$(echo "$PKG" | tr '.' '/')
-
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
           mkdir -p App/app/src/main/res/values
-          mkdir -p "App/app/src/main/java/$PKG_PATH"
+          mkdir -p App/app/src/main/java/com/stans/stanshield
 
           cp index.html App/app/src/main/assets/index.html
-          cp *.kt "App/app/src/main/java/$PKG_PATH/"
+          cp *.kt App/app/src/main/java/com/stans/stanshield/
 
           cat << 'EOF' > App/app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
@@ -116,16 +112,16 @@ jobs:
           }
           EOF
 
-          cat << EOF > App/app/build.gradle
+          cat << 'EOF' > App/app/build.gradle
           plugins {
               id 'com.android.application'
               id 'org.jetbrains.kotlin.android'
           }
           android {
-              namespace '$PKG'
+              namespace 'com.stans.stanshield'
               compileSdk 34
               defaultConfig {
-                  applicationId "$PKG"
+                  applicationId "com.stans.stanshield"
                   minSdk 24
                   targetSdk 34
                   versionCode 1
