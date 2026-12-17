@@ -1,3 +1,6 @@
+
+
+            
 name: Build STANSHIELD APK
 on: [push]
 jobs:
@@ -12,11 +15,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Prepare AI Studio Android Project
+      - name: Prepare Full Android Project & Auto-Resources
         run: |
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
           mkdir -p App/app/src/main/res/values
+          mkdir -p App/app/src/main/res/mipmap-anydpi-v26
           mkdir -p App/app/src/main/res/drawable
           mkdir -p App/app/src/main/java/com/stans/stanshield
 
@@ -35,6 +39,28 @@ jobs:
               <string name="app_name">STANSHIELD</string>
           </resources>
           EOF
+
+          cat << 'EOF' > App/app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.STANSHIELD" parent="Theme.AppCompat.Light.NoActionBar" />
+              <style name="Theme.App" parent="Theme.AppCompat.Light.NoActionBar" />
+          </resources>
+          EOF
+
+          cat << 'EOF' > App/app/src/main/res/drawable/ic_launcher_bg.xml
+          <shape xmlns:android="http://android.com" android:shape="rectangle">
+              <solid android:color="#0B2545"/>
+          </shape>
+          EOF
+
+          cat << 'EOF' > App/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          <adaptive-icon xmlns:android="http://android.com">
+              <background android:drawable="@drawable/ic_launcher_bg"/>
+              <foreground android:drawable="@drawable/ic_launcher_bg"/>
+          </adaptive-icon>
+          EOF
+
+          cp App/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml App/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
           python3 -c '
           import wave, struct, math
@@ -103,6 +129,8 @@ jobs:
           dependencies {
               implementation 'androidx.core:core-ktx:1.12.0'
               implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.11.0'
+              implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
           }
           EOF
 
@@ -117,5 +145,3 @@ jobs:
         with:
           name: stanshield-apk
           path: App/app/build/outputs/apk/debug/app-debug.apk
-
-            
