@@ -17,10 +17,26 @@ jobs:
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
           mkdir -p App/app/src/main/res/values
+          mkdir -p App/app/src/main/res/layout
           mkdir -p App/app/src/main/java/com/stans/stanshield
 
           cp index.html App/app/src/main/assets/index.html
           cp *.kt App/app/src/main/java/com/stans/stanshield/
+
+          python3 -c '
+          import re, glob
+          code = "".join(open(f).read() for f in glob.glob("*.kt"))
+          layouts = set(re.findall(r"R\.layout\.([a-zA-Z0-9_]+)", code))
+          ids = set(re.findall(r"R\.id\.([a-zA-Z0-9_]+)", code))
+          ns_a = "http://schemas.android" + ".com/apk/res/android"
+          id_tags = "\n".join([f"    <TextView android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />" for i in ids])
+          for l in (layouts or ["notification_siren"]):
+              l_xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="{ns_a}" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+          {id_tags}
+          </LinearLayout>"""
+              open(f"App/app/src/main/res/layout/{l}.xml", "w").write(l_xml)
+          '
 
           python3 -c '
           ns_a = "http://schemas.android" + ".com/apk/res/android"
@@ -156,4 +172,3 @@ jobs:
         with:
           name: stanshield-apk
           path: App/app/build/outputs/apk/debug/app-debug.apk
-          
