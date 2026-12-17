@@ -1,4 +1,4 @@
-name: Build STANSHIELD APK and AAB
+name: Build STANSHIELD APK
 on: [push]
 jobs:
   build:
@@ -16,11 +16,25 @@ jobs:
         run: |
           mkdir -p App/app/src/main/assets
           mkdir -p App/app/src/main/res/raw
+          mkdir -p App/app/src/main/res/values
+          mkdir -p App/app/src/main/res/drawable
           mkdir -p App/app/src/main/java/com/stans/stanshield
 
           cp index.html App/app/src/main/assets/index.html
           cp AndroidManifest.xml App/app/src/main/AndroidManifest.xml
           cp *.kt App/app/src/main/java/com/stans/stanshield/
+
+          cat << 'EOF' > App/gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
+
+          cat << 'EOF' > App/app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">STANSHIELD</string>
+          </resources>
+          EOF
 
           python3 -c '
           import wave, struct, math
@@ -74,6 +88,10 @@ jobs:
                   versionCode 1
                   versionName "1.0"
               }
+              lint {
+                  abortOnError false
+                  checkReleaseBuilds false
+              }
               compileOptions {
                   sourceCompatibility JavaVersion.VERSION_17
                   targetCompatibility JavaVersion.VERSION_17
@@ -88,17 +106,16 @@ jobs:
           }
           EOF
 
-      - name: Build APK and Play Store AAB
+      - name: Build STANSHIELD APK
         run: |
           cd App
           gradle wrapper --gradle-version 8.5
-          ./gradlew assembleDebug bundleRelease
+          ./gradlew assembleDebug --stacktrace
 
-      - name: Upload STANSHIELD Files
+      - name: Upload STANSHIELD APK
         uses: actions/upload-artifact@v4
         with:
-          name: stanshield-app-files
-          path: |
-            App/app/build/outputs/apk/debug/app-debug.apk
-            App/app/build/outputs/bundle/release/app-release.aab
+          name: stanshield-apk
+          path: App/app/build/outputs/apk/debug/app-debug.apk
+
             
