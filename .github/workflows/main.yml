@@ -22,24 +22,22 @@ jobs:
           cp index.html App/app/src/main/assets/index.html
           cp *.kt App/app/src/main/java/com/stans/stanshield/
 
-          cat << 'EOF' > App/app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com"
-              xmlns:tools="http://android.com">
-
+          python3 -c '
+          ns_a = "http://schemas.android" + ".com/apk/res/android"
+          ns_t = "http://schemas.android" + ".com/tools"
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="{ns_a}" xmlns:tools="{ns_t}">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
               <application
                   android:allowBackup="true"
                   android:label="STANSHIELD"
                   android:usesCleartextTraffic="true"
                   android:theme="@style/Theme.AppCompat.Light.NoActionBar"
                   tools:replace="android:label,android:theme">
-
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
@@ -49,7 +47,6 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-
                   <service
                       android:name=".FastGmailSirenListener"
                       android:label="STANSHIELD 0.2s Alert Reader"
@@ -60,8 +57,9 @@ jobs:
                       </intent-filter>
                   </service>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
+          open("App/app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
 
           cat << 'EOF' > App/gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
@@ -158,3 +156,4 @@ jobs:
         with:
           name: stanshield-apk
           path: App/app/build/outputs/apk/debug/app-debug.apk
+          
