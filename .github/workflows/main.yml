@@ -23,56 +23,24 @@ jobs:
           cp index.html App/app/src/main/assets/index.html
           cp *.kt App/app/src/main/java/com/stans/stanshield/
 
-          cat << 'EOF' > App/app/src/main/java/com/stans/stanshield/FamilyProfileManager.kt
-          package com.stans.stanshield
-
-          import android.content.Context
-
-          data class FamilyMember(
-              val id: String = "",
-              val name: String = "",
-              val relation: String = "",
-              val last4Digits: String = "",
-              val phone: String = ""
-          )
-
-          class FamilyProfileManager(private val context: Context) {
-              private val prefs = context.getSharedPreferences("stanshield_family", Context.MODE_PRIVATE)
-
-              fun getAllMembers(): List<FamilyMember> {
-                  val raw = prefs.getString("members_list", "") ?: ""
-                  if (raw.isBlank()) return emptyList()
-                  return raw.split(";;").mapNotNull { entry ->
-                      val p = entry.split("|")
-                      if (p.size >= 4) FamilyMember(p[0], p[1], p[2], p[3], p.getOrElse(4) { "" }) else null
-                  }
-              }
-
-              fun findMemberByAccountDigits(text: String): FamilyMember? {
-                  return getAllMembers().firstOrNull { m ->
-                      m.last4Digits.isNotBlank() && text.contains(m.last4Digits)
-                  }
-              }
-
-              fun saveMember(member: FamilyMember) {
-                  val list = getAllMembers().filterNot { it.id == member.id }.toMutableList()
-                  list.add(member)
-                  val serialized = list.joinToString(";;") { "${it.id}|${it.name}|${it.relation}|${it.last4Digits}|${it.phone}" }
-                  prefs.edit().putString("members_list", serialized).apply()
-              }
-          }
-          EOF
-
           python3 -c '
           import re, glob
-          code = "".join(open(f).read() for f in glob.glob("App/app/src/main/java/com/stans/stanshield/*.kt"))
+          code = "".join(open(f).read() for f in glob.glob("*.kt"))
           layouts = set(re.findall(r"R\.layout\.([a-zA-Z0-9_]+)", code))
           ids = set(re.findall(r"R\.id\.([a-zA-Z0-9_]+)", code))
           ns_a = "http://schemas.android" + ".com/apk/res/android"
-          id_tags = "\n".join([f"    <TextView android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />" for i in ids])
-          for l in (layouts or ["notification_siren"]):
+          tags = []
+          for i in ids:
+              if "web" in i.lower():
+                  tags.append(f"    <WebView android:id=\"@+id/{i}\" android:layout_width=\"match_parent\" android:layout_height=\"match_parent\" />")
+              elif "btn" in i.lower() or "button" in i.lower():
+                  tags.append(f"    <Button android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />")
+              else:
+                  tags.append(f"    <TextView android:id=\"@+id/{i}\" android:layout_width=\"wrap_content\" android:layout_height=\"wrap_content\" />")
+          id_tags = "\n".join(tags)
+          for l in (layouts or ["activity_main"]):
               l_xml = f"""<?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="{ns_a}" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+          <LinearLayout xmlns:android="{ns_a}" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
           {id_tags}
           </LinearLayout>"""
               open(f"App/app/src/main/res/layout/{l}.xml", "w").write(l_xml)
@@ -212,4 +180,3 @@ jobs:
         with:
           name: stanshield-apk
           path: App/app/build/outputs/apk/debug/app-debug.apk
-          
